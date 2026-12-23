@@ -1,0 +1,29 @@
+# Secrets / environment
+.env
+.env.local
+
+# Fetched third-party corpus, generated artifacts, and local DB
+data/raw/
+data/processed/
+data/licenses/
+data/state.db
+data/state.db-journal
+data/state.db-wal
+data/state.db-shm
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+
+# OS / editor
+.DS_Store

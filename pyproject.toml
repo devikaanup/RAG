@@ -1,0 +1,48 @@
+[build-system]
+requires = ["setuptools>=75.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "azure-functions-rag"
+version = "0.1.0"
+description = "Hybrid-search RAG pipeline over a pinned subset of Microsoft Azure Functions docs ($0 / open-source edition)."
+requires-python = ">=3.11"
+dependencies = [
+    "google-genai>=3.12.0",
+    "qdrant-client>=1.20.1",
+    "sentence-transformers>=6.3.0",
+    "pypdf>=7.4.2",
+    "beautifulsoup4>=4.15.0",
+    "pyyaml>=6.0",
+    "httpx>=0.28.0",
+    "fastapi[standard]>=0.136.0",
+    "pydantic>=2.0",
+    "pydantic-settings>=2.0",
+    "python-dotenv>=1.0",
+    "numpy>=1.26",
+]
+
+[project.optional-dependencies]
+local-embed = [
+    "fastembed>=0.10.0",
+]
+dev = [
+    "pytest>=8.0",
+    "pytest-asyncio>=0.24",
+    "ruff>=0.8",
+]
+
+[tool.setuptools.packages.find]
+include = ["src*"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]

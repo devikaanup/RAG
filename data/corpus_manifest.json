@@ -1,0 +1,250 @@
+{
+  "repo": "MicrosoftDocs/azure-docs",
+  "branch": "main",
+  "commit_sha": "956e09257edd7e4c36b41555c84acf2f54fdc687",
+  "fetched_at_utc": "2026-12-22T17:28:35+00:00",
+  "license_docs": "CC-BY-4.0",
+  "license_code": "MIT",
+  "files": [
+    {
+      "repo_path": "articles/azure-functions/flex-consumption-plan.md",
+      "local_path": "data/raw/azure-functions/flex-consumption-plan.md",
+      "raw_url": "https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/956e09257edd7e4c36b41555c84acf2f54fdc687/articles/azure-functions/flex-consumption-plan.md",
+      "source_learn_url": "https://learn.microsoft.com/en-us/azure/azure-functions/flex-consumption-plan",
+      "sha256": "e85430b294d25594488cc40aace9a507e6355ffac94678d928cc6409aa0d01c9",
+      "bytes": 30298,
+      "title": "Azure Functions Flex Consumption plan hosting",
+      "ms_date": "12/16/2026"
+    },
+    {
+      "repo_path": "articles/azure-functions/flex-consumption-how-to.md",
+      "local_path": "data/raw/azure-functions/flex-consumption-how-to.md",
+      "raw_url": "https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/956e09257edd7e4c36b41555c84acf2f54fdc687/articles/azure-functions/flex-consumption-how-to.md",
+      "source_learn_url": "https://learn.microsoft.com/en-us/azure/azure-functions/flex-consumption-how-to",
+      "sha256": "e4185eb032b11837f6c47f2534020957171a0cefa53e833ffafbf53f9fb4a0f2",
+      "bytes": 70812,
+      "title": "Create and Manage Function Apps in a Flex Consumption Plan",
+      "ms_date": "11/09/2026"
+    },
+    {
+      "repo_path": "articles/azure-functions/flex-consumption-os-level-dependencies.md",
+      "local_path": "data/raw/azure-functions/flex-consumption-os-level-dependencies.md",
+      "raw_url": "https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/956e09257edd7e4c36b41555c84acf2f54fdc687/articles/azure-functions/flex-consumption-os-level-dependencies.md",
+      "source_learn_url": "https://learn.microsoft.com/en-us/azure/azure-functions/flex-consumption-os-level-dependencies",
+      "sha256": "51b0b8e7c02476d00d5aeab2854aadde8a5860270f9fb80c877ddf88bc4f18e8",
+      "bytes": 44645,
+      "title": "Use OS-level dependencies via containers with Azure Functions Flex Consumption",
+      "ms_date": "11/08/2026"
+    },
+    {
+      "repo_path": "articles/azure-functions/functions-scale.md",
+      "local_path": "data/raw/azure-functions/functions-scale.md",
+      "raw_url": "https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/956e09257edd7e4c36b41555c84acf2f54fdc687/articles/azure-functions/functions-scale.md",
+      "source_learn_url": "https://learn.microsoft.com/en-us/azure/azure-functions/functions-scale",
+      "sha256": "ca51308709e1aa28627fa6ee8957a8fdd2dffb7667eade054dd94a6d8f3f7933",
+      "bytes": 23897,
+      "title": "Azure Functions Scale and Hosting",
+      "ms_date": "11/09/2026"
+    },
+    {
+      "repo_path": "articles/azure-functions/event-driven-scaling.md",
+      "local_path": "data/raw/azure-functions/event-driven-scaling.md",
+      "raw_url": "https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/956e09257edd7e4c36b41555c84acf2f54fdc687/articles/azure-functions/event-driven-scaling.md",
+      "source_learn_url": "https://learn.microsoft.com/en-us/azure/azure-functions/event-driven-scaling",
+      "sha256": "c33738f2283beb3bd4ca1e560abd7e7057c223409a11f1ae68eb7c327963164c",
+      "bytes": 17729,
+      "title": "Event-driven scaling in Azure Functions",
+      "ms_date": "11/18/2026"
+    },
+    {
+      "repo_path": "articles/azure-functions/functions-concurrency.md",
+      "local_path": "data/raw/azure-functions/functions-concurrency.md",
+      "raw_url": "https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/956e09257edd7e4c36b41555c84acf2f54fdc687/articles/azure-functions/functions-concurrency.md",
+      "source_learn_url": "https://learn.microsoft.com/en-us/azure/azure-functions/functions-concurrency",
+      "sha256": "ce644968ad1a1fa95808c624b23bdaca4daebf1b4064273b70897a6f30811a8d",
+      "bytes": 15692,
+      "title": "Concurrency in Azure Functions",
+      "ms_date": "09/02/2025"
+    },
+    {
+      "repo_path": "articles/azure-functions/functions-app-settings.md",
+      "local_path": "data/raw/azure-functions/functions-app-settings.md",
+      "raw_url": "https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/956e09257edd7e4c36b41555c84acf2f54fdc687/articles/azure-functions/functions-app-settings.md",
+      "source_learn_url": "https://learn.microsoft.com/en-us/azure/azure-functions/functions-app-settings",
+      "sha256": "4b3a633ff6929bf9e4bb731c3c981facb7f84148c3d301413c4a55ee87f5b37b",
+      "bytes": 71971,
+      "title": "App settings reference for Azure Functions",
+      "ms_date": "09/15/2026"
+    },
+    {
+      "repo_path": "articles/azure-functions/functions-host-json.md",
+      "local_path": "data/raw/azure-functions/functions-host-json.md",
+      "raw_url": "https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/956e09257edd7e4c36b41555c84acf2f54fdc687/articles/azure-functions/functions-host-json.md",
+      "source_learn_url": "https://learn.microsoft.com/en-us/azure/azure-functions/functions-host-json",
+      "sha256": "aa6abba4df0025549d759d3c5e6e7f7c7c10b230419a86c70c748591237c15f0",
+      "bytes": 30941,
+      "title": "host.json reference for Azure Functions 2.x",
+      "ms_date": "05/16/2024"
+    },
+    {
+      "repo_path": "articles/azure-functions/functions-deployment-technologies.md",
+      "local_path": "data/raw/azure-functions/functions-deployment-technologies.md",
+      "raw_url": "https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/956e09257edd7e4c36b41555c84acf2f54fdc687/articles/azure-functions/functions-deployment-technologies.md",
+      "source_learn_url": "https://learn.microsoft.com/en-us/azure/azure-functions/functions-deployment-technologies",
+      "sha256": "808fd3e35e055a73c1f5e7bcf822ae2d84fc05eb7638bf6bd1ff817ab4cd4fad",
+      "bytes": 33640,
+      "title": "Deployment technologies in Azure Functions",
+      "ms_date": "11/09/2026"
+    },
+    {
+      "repo_path": "articles/azure-functions/functions-networking-options.md",
+      "local_path": "data/raw/azure-functions/functions-networking-options.md",
+      "raw_url": "https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/956e09257edd7e4c36b41555c84acf2f54fdc687/articles/azure-functions/functions-networking-options.md",
+      "source_learn_url": "https://learn.microsoft.com/en-us/azure/azure-functions/functions-networking-options",
+      "sha256": "c4ac99988da9bce57ac17a116b897e30d96b54d2303e0ebd8335167a78fde09b",
+      "bytes": 41120,
+      "title": "Azure Functions networking options",
+      "ms_date": "09/15/2026"
+    },
+    {
+      "repo_path": "articles/azure-functions/manage-connections.md",
+      "local_path": "data/raw/azure-functions/manage-connections.md",
+      "raw_url": "https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/956e09257edd7e4c36b41555c84acf2f54fdc687/articles/azure-functions/manage-connections.md",
+      "source_learn_url": "https://learn.microsoft.com/en-us/azure/azure-functions/manage-connections",
+      "sha256": "85509fd4ae6f099bb2ab200b6415f271cf73b5e6b737717d627b81144688ed69",
+      "bytes": 56122,
+      "title": "Configure connections to remote services in Azure Functions",
+      "ms_date": "10/12/2026"
+    },
+    {
+      "repo_path": "articles/azure-functions/functions-monitoring.md",
+      "local_path": "data/raw/azure-functions/functions-monitoring.md",
+      "raw_url": "https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/956e09257edd7e4c36b41555c84acf2f54fdc687/articles/azure-functions/functions-monitoring.md",
+      "source_learn_url": "https://learn.microsoft.com/en-us/azure/azure-functions/functions-monitoring",
+      "sha256": "0959ae0ce2fbb64608ffac37217faf6dd8ba5e94f4d21604bfbcaec4bf3b68b8",
+      "bytes": 14683,
+      "title": "Monitor executions in Azure Functions",
+      "ms_date": "09/15/2026"
+    },
+    {
+      "repo_path": "articles/azure-functions/functions-best-practices.md",
+      "local_path": "data/raw/azure-functions/functions-best-practices.md",
+      "raw_url": "https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/956e09257edd7e4c36b41555c84acf2f54fdc687/articles/azure-functions/functions-best-practices.md",
+      "source_learn_url": "https://learn.microsoft.com/en-us/azure/azure-functions/functions-best-practices",
+      "sha256": "06f15f7483ea4e5612cfc181152224800dae2012552aa8c644bd4ccccfc06732",
+      "bytes": 17594,
+      "title": "Azure Functions best practices",
+      "ms_date": "11/09/2026"
+    },
+    {
+      "repo_path": "articles/azure-functions/functions-recover-storage-account.md",
+      "local_path": "data/raw/azure-functions/functions-recover-storage-account.md",
+      "raw_url": "https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/956e09257edd7e4c36b41555c84acf2f54fdc687/articles/azure-functions/functions-recover-storage-account.md",
+      "source_learn_url": "https://learn.microsoft.com/en-us/azure/azure-functions/functions-recover-storage-account",
+      "sha256": "2c60bc6fd549a42b834aae37e740659d0edbc3d6a7a8db397d684f0dccc0c5a5",
+      "bytes": 9729,
+      "title": "Troubleshoot error: Azure Functions Runtime is unreachable",
+      "ms_date": "05/07/2025"
+    },
+    {
+      "repo_path": "articles/azure-functions/functions-versions.md",
+      "local_path": "data/raw/azure-functions/functions-versions.md",
+      "raw_url": "https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/956e09257edd7e4c36b41555c84acf2f54fdc687/articles/azure-functions/functions-versions.md",
+      "source_learn_url": "https://learn.microsoft.com/en-us/azure/azure-functions/functions-versions",
+      "sha256": "7e51ced7564f3ad5e8cd5f767a404e81bbdcc5fc14a933835c52a41dae45183c",
+      "bytes": 8880,
+      "title": "Compare Azure Functions Runtime Versions",
+      "ms_date": "11/05/2026"
+    },
+    {
+      "repo_path": "articles/azure-functions/errors-diagnostics/diagnostic-events/azfd0010.md",
+      "local_path": "data/raw/azure-functions/errors-diagnostics/diagnostic-events/azfd0010.md",
+      "raw_url": "https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/956e09257edd7e4c36b41555c84acf2f54fdc687/articles/azure-functions/errors-diagnostics/diagnostic-events/azfd0010.md",
+      "source_learn_url": "https://learn.microsoft.com/en-us/azure/azure-functions/errors-diagnostics/diagnostic-events/azfd0010",
+      "sha256": "d1e2863f275d290df31f5d8e564455ca8b913e2015903b793c89c89c3f904410",
+      "bytes": 1510,
+      "title": "AZFD0010: Linux Consumption Does Not Support TZ & WEBSITE_TIME_ZONE Error",
+      "ms_date": "12/05/2023"
+    },
+    {
+      "repo_path": "articles/azure-functions/functions-triggers-bindings.md",
+      "local_path": "data/raw/azure-functions/functions-triggers-bindings.md",
+      "raw_url": "https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/956e09257edd7e4c36b41555c84acf2f54fdc687/articles/azure-functions/functions-triggers-bindings.md",
+      "source_learn_url": "https://learn.microsoft.com/en-us/azure/azure-functions/functions-triggers-bindings",
+      "sha256": "421343b50ca1c123f530ff6c479889427b2a34aefbacfa77854792fe2c8c8efe",
+      "bytes": 16385,
+      "title": "Triggers and Bindings in Azure Functions",
+      "ms_date": "12/14/2026"
+    },
+    {
+      "repo_path": "articles/azure-functions/functions-bindings-storage-blob-trigger.md",
+      "local_path": "data/raw/azure-functions/functions-bindings-storage-blob-trigger.md",
+      "raw_url": "https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/956e09257edd7e4c36b41555c84acf2f54fdc687/articles/azure-functions/functions-bindings-storage-blob-trigger.md",
+      "source_learn_url": "https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-storage-blob-trigger",
+      "sha256": "f5f278518b5d5884758755795bc1b6c1a1ac5688ffee4f25a619e77f20554494",
+      "bytes": 34808,
+      "title": "Azure Blob storage trigger for Azure Functions",
+      "ms_date": "08/28/2026"
+    },
+    {
+      "repo_path": "articles/azure-functions/functions-bindings-storage-queue-trigger.md",
+      "local_path": "data/raw/azure-functions/functions-bindings-storage-queue-trigger.md",
+      "raw_url": "https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/956e09257edd7e4c36b41555c84acf2f54fdc687/articles/azure-functions/functions-bindings-storage-queue-trigger.md",
+      "source_learn_url": "https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-storage-queue-trigger",
+      "sha256": "bb97746d5dd240fa30b1d21f68dba196b33ac31468080593b320d51f740b8cc3",
+      "bytes": 27826,
+      "title": "Azure Queue storage trigger for Azure Functions",
+      "ms_date": "04/04/2023"
+    },
+    {
+      "repo_path": "articles/azure-functions/functions-bindings-service-bus-trigger.md",
+      "local_path": "data/raw/azure-functions/functions-bindings-service-bus-trigger.md",
+      "raw_url": "https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/956e09257edd7e4c36b41555c84acf2f54fdc687/articles/azure-functions/functions-bindings-service-bus-trigger.md",
+      "source_learn_url": "https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-service-bus-trigger",
+      "sha256": "416da04d875a56c2c2cb1027d642f7ab54abac426787f3fe618d4b6c3af7fee1",
+      "bytes": 36655,
+      "title": "Azure Service Bus trigger for Azure Functions",
+      "ms_date": "09/23/2026"
+    },
+    {
+      "repo_path": "articles/azure-functions/functions-bindings-timer.md",
+      "local_path": "data/raw/azure-functions/functions-bindings-timer.md",
+      "raw_url": "https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/956e09257edd7e4c36b41555c84acf2f54fdc687/articles/azure-functions/functions-bindings-timer.md",
+      "source_learn_url": "https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-timer",
+      "sha256": "3d56af9e720a7753df84137e05f080af227ba724fd057c7f6792b794d292eb1c",
+      "bytes": 28421,
+      "title": "Timer trigger for Azure Functions",
+      "ms_date": "06/21/2026"
+    },
+    {
+      "repo_path": "articles/azure-functions/functions-reference-python.md",
+      "local_path": "data/raw/azure-functions/functions-reference-python.md",
+      "raw_url": "https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/956e09257edd7e4c36b41555c84acf2f54fdc687/articles/azure-functions/functions-reference-python.md",
+      "source_learn_url": "https://learn.microsoft.com/en-us/azure/azure-functions/functions-reference-python",
+      "sha256": "da16fcf0070104fb8e2dd69fe11f1e3d01a95abca92160630e983d19ab29c26b",
+      "bytes": 54520,
+      "title": "Python developer reference for Azure Functions",
+      "ms_date": "12/14/2026"
+    },
+    {
+      "repo_path": "articles/azure-functions/functions-reference-node.md",
+      "local_path": "data/raw/azure-functions/functions-reference-node.md",
+      "raw_url": "https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/956e09257edd7e4c36b41555c84acf2f54fdc687/articles/azure-functions/functions-reference-node.md",
+      "source_learn_url": "https://learn.microsoft.com/en-us/azure/azure-functions/functions-reference-node",
+      "sha256": "03d6aa7897e4b6798a76fe7acdf5aca3a766b87b252687e0cca3b75dbb6d7f6d",
+      "bytes": 102702,
+      "title": "Azure Functions Node.js developer reference",
+      "ms_date": "12/16/2026"
+    },
+    {
+      "repo_path": "articles/azure-functions/dotnet-isolated-process-guide.md",
+      "local_path": "data/raw/azure-functions/dotnet-isolated-process-guide.md",
+      "raw_url": "https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/956e09257edd7e4c36b41555c84acf2f54fdc687/articles/azure-functions/dotnet-isolated-process-guide.md",
+      "source_learn_url": "https://learn.microsoft.com/en-us/azure/azure-functions/dotnet-isolated-process-guide",
+      "sha256": "e0d1d346fc3006e33a76b65a20d2bc4ffc37a3813b8dd68d3f7102facfae6a95",
+      "bytes": 90720,
+      "title": "Guide for running C# Azure Functions in an isolated worker process",
+      "ms_date": "11/10/2026"
+    }
+  ]
+}
