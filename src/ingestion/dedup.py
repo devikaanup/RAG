@@ -51,12 +51,15 @@ def deduplicate_chunks(
     chunking_strategy: str = "recursive_header",
     cosine_threshold: float = 0.95,
     exclude_doc_id: str | None = None,
+    check_in_doc_cosine: bool = False,
 ) -> DedupResult:
-    """Drop chunks matching an existing content_hash or dense cosine > cosine_threshold.
+    """Drop chunks matching an existing content_hash or cross-doc cosine > cosine_threshold.
 
-    Checks both existing Qdrant vectors in the same chunking_strategy namespace
-    (excluding exclude_doc_id on idempotent re-ingestion) and earlier kept chunks
-    within the same batch.
+    Checks exact content_hash everywhere (in-doc and cross-doc) and checks dense cosine
+    similarity against existing Qdrant vectors in OTHER documents (excluding exclude_doc_id).
+    In-document cosine dedup is disabled by default because short sibling sections/tabs sharing
+    a long [doc_title > h1] breadcrumb routinely score > 0.95 despite distinct content
+    (e.g. AZFD0010 overview vs fix steps, or JS vs TS Dockerfiles).
     """
     if len(chunks) != len(dense_vectors):
         raise ValueError(
@@ -81,7 +84,7 @@ def deduplicate_chunks(
     for chunk, raw_vec in zip(chunks, dense_vectors, strict=True):
         vec_list = list(raw_vec)
 
-        # (a) Exact content_hash match
+        # (a) Exact content_hash match (in-doc or cross-doc)
         matched_hash_id = seen_hashes.get(chunk.content_hash)
         if matched_hash_id is not None:
             skipped.append(
@@ -100,7 +103,7 @@ def deduplicate_chunks(
             )
             continue
 
-        # (b) Near-duplicate cosine check against existing Qdrant vectors
+        # (b) Cross-document near-duplicate cosine check against existing Qdrant vectors
         qdrant_match: tuple[str, float] | None = None
         if qdrant_store is not None and qdrant_store.client.collection_exists(
             qdrant_store.collection_name
@@ -132,11 +135,11 @@ def deduplicate_chunks(
             )
             continue
 
-        # (c) Near-duplicate cosine check against earlier kept chunks in this document
+        # (c) Optional in-doc cosine dedup (off by default to protect distinct sibling sections)
         vec_arr = np.asarray(vec_list, dtype=np.float64)
         vec_norm = float(np.linalg.norm(vec_arr))
         local_match: tuple[str, float] | None = None
-        if kept_matrix and vec_norm > 0.0:
+        if check_in_doc_cosine and kept_matrix and vec_norm > 0.0:
             unit_vec = vec_arr / vec_norm
             sims = np.vstack(kept_matrix) @ unit_vec
             best_idx = int(np.argmax(sims))
@@ -166,7 +169,7 @@ def deduplicate_chunks(
         seen_hashes[chunk.content_hash] = chunk.chunk_id
         kept_chunks.append(chunk)
         kept_vectors.append(vec_list)
-        if vec_norm > 0.0:
+        if check_in_doc_cosine and vec_norm > 0.0:
             kept_matrix.append(vec_arr / vec_norm)
 
     return DedupResult(

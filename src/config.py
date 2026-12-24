@@ -38,6 +38,13 @@ class Settings(BaseSettings):
 
     # Local ML models
     reranker_model: str = "cross-encoder/ettin-reranker-32m-v1"
+    reranker_logit_shift: float | None = Field(
+        default=None,
+        description=(
+            "Optional logit shift subtracted before sigmoid(z - shift). "
+            "Defaults to 8.2 for ettin-reranker-32m-v1 and 0.0 otherwise."
+        ),
+    )
     nli_model: str = "cross-encoder/nli-deberta-v3-small"
 
     # Retrieval & scoring parameters
@@ -81,6 +88,16 @@ class Settings(BaseSettings):
     @classmethod
     def _normalize_provider(cls, value: str) -> str:
         return value.strip().lower() if isinstance(value, str) else value
+
+
+    @property
+    def effective_reranker_logit_shift(self) -> float:
+        """Resolve per-model sigmoid centering shift (measured on golden_qa sample)."""
+        if self.reranker_logit_shift is not None:
+            return self.reranker_logit_shift
+        if "ettin-reranker" in self.reranker_model.lower():
+            return 8.2
+        return 0.0
 
 
 @lru_cache(maxsize=1)

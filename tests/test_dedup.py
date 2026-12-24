@@ -100,10 +100,10 @@ def test_gemini_client_retries_429_capped_at_4() -> None:
     assert mock_sleep.call_count == 4
 
 
-def test_dedup_filters_exact_hash_and_cosine_above_threshold() -> None:
+def test_dedup_filters_exact_hash_and_protects_distinct_siblings() -> None:
     c0 = _chunk(0, "Alpha text", "hash_0")
     c1 = _chunk(1, "Alpha text duplicate", "hash_0")  # exact content_hash match
-    c2 = _chunk(2, "Alpha near duplicate", "hash_2")  # cos ~ 0.999 > 0.95
+    c2 = _chunk(2, "Alpha distinct sibling section", "hash_2")  # cos ~ 0.999 > 0.95
     c3 = _chunk(3, "Completely orthogonal topic", "hash_3")  # cos = 0.0
 
     v0 = l2_normalize([1.0, 0.0, 0.0])
@@ -111,17 +111,28 @@ def test_dedup_filters_exact_hash_and_cosine_above_threshold() -> None:
     v2 = l2_normalize([0.99, 0.05, 0.0])
     v3 = l2_normalize([0.0, 0.0, 1.0])
 
-    result = deduplicate_chunks(
+    # Default: drops exact duplicates, keeps distinct sibling chunks in the same doc
+    default_result = deduplicate_chunks(
         chunks=[c0, c1, c2, c3],
         dense_vectors=[v0, v1, v2, v3],
         qdrant_store=None,
         cosine_threshold=0.95,
     )
-    assert len(result.kept_chunks) == 2
-    assert [c.chunk_index for c in result.kept_chunks] == [0, 3]
-    assert result.duplicates_skipped == 2
-    reasons = [s.reason for s in result.skipped]
-    assert reasons == ["exact_content_hash", "in_doc_cosine"]
+    assert [c.chunk_index for c in default_result.kept_chunks] == [0, 2, 3]
+    assert default_result.duplicates_skipped == 1
+    assert [s.reason for s in default_result.skipped] == ["exact_content_hash"]
+
+    # Opt-in in-doc cosine check still works when explicitly requested
+    strict_result = deduplicate_chunks(
+        chunks=[c0, c1, c2, c3],
+        dense_vectors=[v0, v1, v2, v3],
+        qdrant_store=None,
+        cosine_threshold=0.95,
+        check_in_doc_cosine=True,
+    )
+    assert [c.chunk_index for c in strict_result.kept_chunks] == [0, 3]
+    assert strict_result.duplicates_skipped == 2
+    assert [s.reason for s in strict_result.skipped] == ["exact_content_hash", "in_doc_cosine"]
 
 
 def test_dedup_checks_existing_qdrant_vectors_and_respects_exclude_doc_id() -> None:
