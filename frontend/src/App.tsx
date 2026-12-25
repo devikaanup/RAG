@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { BarChart3, FileText, Moon, Search, Sun } from "lucide-react";
+import { IS_DEMO_MODE } from "./api";
 import AskView from "./components/AskView";
 import DocumentsView from "./components/DocumentsView";
 import EvalView from "./components/EvalView";
@@ -35,9 +36,22 @@ export default function App() {
       {/* Top header */}
       <header className="border-b border-[var(--border)] bg-[var(--surface)]">
         <div className="mx-auto flex max-w-[1360px] flex-wrap items-center justify-between gap-4 px-5 py-3.5">
-          <h1 className="text-base font-semibold tracking-tight text-[var(--ink)]">
-            Azure Functions Hybrid-Search RAG
-          </h1>
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-base font-semibold tracking-tight text-[var(--ink)]">
+              Azure Functions Hybrid-Search RAG
+            </h1>
+            {IS_DEMO_MODE && (
+              <a
+                href="https://github.com/devikaanup/RAG"
+                target="_blank"
+                rel="noreferrer"
+                title="Browser sandbox using captured RAG snapshots and local BM25"
+                className="inline-flex items-center rounded-full border border-[var(--border)] bg-[var(--surface-subtle)] px-2.5 py-0.5 font-mono text-[0.6875rem] font-medium text-[var(--ink-muted)] transition hover:border-[var(--accent)] hover:text-[var(--ink)]"
+              >
+                Sandbox
+              </a>
+            )}
+          </div>
 
           <button
             type="button"

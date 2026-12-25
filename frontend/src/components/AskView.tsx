@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   AlertTriangle,
   ChevronDown,
@@ -8,7 +8,8 @@ import {
   ShieldCheck,
   SplitSquareHorizontal,
 } from "lucide-react";
-import { askQuestion } from "../api";
+import { IS_DEMO_MODE, askQuestion } from "../api";
+import { getDemoSampleQueries, type AskSnapshotEntry } from "../demoEngine";
 import GlideSelect, { type GlideSelectOption } from "./GlideSelect";
 import TextSwap from "./TextSwap";
 import type {
@@ -176,6 +177,10 @@ function AnswerCard({
             <AlertTriangle className="h-3 w-3" />
             Abstained
           </span>
+        ) : resp.model_used === "Local BM25" ? (
+          <span className="inline-flex items-center rounded border border-[var(--border)] bg-[var(--surface-muted)] px-2 py-0.5 font-mono text-[0.6875rem] font-medium text-[var(--ink-body)]">
+            Excerpts Only
+          </span>
         ) : (
           <span className="chip-verified inline-flex items-center gap-1 rounded px-2 py-0.5 font-mono text-[0.6875rem] font-medium">
             <ShieldCheck className="h-3 w-3" />
@@ -219,21 +224,23 @@ function AnswerCard({
           </div>
         )}
 
-        {/* Confidence breakdown bars */}
-        <div className="grid grid-cols-2 gap-3 rounded border border-[var(--border)] bg-[var(--surface-subtle)] p-3 sm:grid-cols-4">
-          <ConfidenceBar label="Retrieval" value={resp.confidence.retrieval} />
-          <ConfidenceBar
-            label="Citation Cov"
-            value={resp.confidence.citation_coverage}
-            tone="verified"
-          />
-          <ConfidenceBar
-            label="Penalty"
-            value={resp.confidence.contradiction_penalty}
-            tone="contradicted"
-          />
-          <ConfidenceBar label="Composite" value={resp.confidence.composite} />
-        </div>
+        {/* Confidence breakdown bars (hidden for honest local BM25 results) */}
+        {resp.model_used !== "Local BM25" && (
+          <div className="grid grid-cols-2 gap-3 rounded border border-[var(--border)] bg-[var(--surface-subtle)] p-3 sm:grid-cols-4">
+            <ConfidenceBar label="Retrieval" value={resp.confidence.retrieval} />
+            <ConfidenceBar
+              label="Citation Cov"
+              value={resp.confidence.citation_coverage}
+              tone="verified"
+            />
+            <ConfidenceBar
+              label="Penalty"
+              value={resp.confidence.contradiction_penalty}
+              tone="contradicted"
+            />
+            <ConfidenceBar label="Composite" value={resp.confidence.composite} />
+          </div>
+        )}
 
         {/* Claim verification list */}
         {resp.claim_verifications.length > 0 && (
@@ -319,7 +326,9 @@ function AnswerCard({
                       )}
                     </div>
                     <div className="mb-2 flex flex-wrap gap-2 font-mono text-[0.6875rem] text-[var(--ink-muted)]">
-                      <span>Dense #{c.dense_rank ?? "—"}</span>
+                      {resp.model_used !== "Local BM25" && (
+                        <span>Dense #{c.dense_rank ?? "—"}</span>
+                      )}
                       <span>BM25 #{c.sparse_rank ?? "—"}</span>
                       {c.rrf_score !== null && <span>RRF {c.rrf_score.toFixed(4)}</span>}
                       {c.rerank_prob !== null && (
@@ -362,10 +371,18 @@ export default function AskView() {
   const [error, setError] = useState<string | null>(null);
   const [primary, setPrimary] = useState<AskResponse | null>(null);
   const [baseline, setBaseline] = useState<AskResponse | null>(null);
+  const [samples, setSamples] = useState<AskSnapshotEntry[]>([]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!question.trim()) return;
+  useEffect(() => {
+    if (!IS_DEMO_MODE) return;
+    getDemoSampleQueries()
+      .then(setSamples)
+      .catch(() => setSamples([]));
+  }, []);
+
+  const runQuery = async (rawQuestion: string) => {
+    const trimmed = rawQuestion.trim();
+    if (!trimmed) return;
     setLoading(true);
     setError(null);
     setPrimary(null);
@@ -375,7 +392,7 @@ export default function AskView() {
       if (compare) {
         const [hyb, dense] = await Promise.all([
           askQuestion({
-            question: question.trim(),
+            question: trimmed,
             mode: "hybrid_reranked",
             chunking_strategy: "recursive_header",
             top_k: 5,
@@ -383,7 +400,7 @@ export default function AskView() {
             sparse_weight: 0.4,
           }),
           askQuestion({
-            question: question.trim(),
+            question: trimmed,
             mode: "dense_only",
             chunking_strategy: "recursive_header",
             top_k: 5,
@@ -395,7 +412,7 @@ export default function AskView() {
         setBaseline(dense);
       } else {
         const res = await askQuestion({
-          question: question.trim(),
+          question: trimmed,
           mode,
           chunking_strategy: "recursive_header",
           top_k: 5,
@@ -409,6 +426,11 @@ export default function AskView() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await runQuery(question);
   };
 
   return (
@@ -442,7 +464,26 @@ export default function AskView() {
           </button>
         </div>
 
-        <div className="mt-3 flex flex-wrap items-center justify-end gap-3">
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {IS_DEMO_MODE &&
+              samples.map((s) => (
+                <button
+                  key={s.question}
+                  type="button"
+                  disabled={loading}
+                  onClick={() => {
+                    setQuestion(s.question);
+                    void runQuery(s.question);
+                  }}
+                  title={s.question}
+                  className="rounded-full border border-[var(--border)] bg-[var(--surface-subtle)] px-2.5 py-1 text-[0.6875rem] font-medium text-[var(--ink-body)] transition hover:border-[var(--accent)] hover:text-[var(--ink)] disabled:opacity-50"
+                >
+                  {s.label ?? s.question}
+                </button>
+              ))}
+          </div>
+          <div className="ml-auto flex flex-wrap items-center gap-3">
           {!compare && (
             <GlideSelect<RetrievalMode>
               options={MODE_OPTIONS}
@@ -475,6 +516,7 @@ export default function AskView() {
             <SplitSquareHorizontal className="h-3.5 w-3.5 text-[var(--accent)]" />
             Compare
           </label>
+          </div>
         </div>
       </form>
 
@@ -483,12 +525,26 @@ export default function AskView() {
       )}
 
       {primary && (
-        <div className={`grid gap-5 ${compare && baseline ? "lg:grid-cols-2" : "grid-cols-1"}`}>
+        <div
+          className={`grid gap-5 ${
+            compare && baseline && primary.model_used !== "Local BM25"
+              ? "lg:grid-cols-2"
+              : "grid-cols-1"
+          }`}
+        >
           <AnswerCard
-            title={compare ? "Hybrid + Reranked" : MODE_LABELS[primary.mode]}
+            title={
+              primary.model_used === "Local BM25"
+                ? "Local BM25"
+                : compare
+                  ? "Hybrid + Reranked"
+                  : MODE_LABELS[primary.mode]
+            }
             resp={primary}
           />
-          {compare && baseline && <AnswerCard title="Dense" resp={baseline} />}
+          {compare && baseline && primary.model_used !== "Local BM25" && (
+            <AnswerCard title="Dense" resp={baseline} />
+          )}
         </div>
       )}
     </div>

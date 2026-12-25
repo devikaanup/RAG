@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { ExternalLink, Trash2, Upload } from "lucide-react";
-import { deleteDocument, fetchDocuments, ingestDocument } from "../api";
+import { ExternalLink, RotateCcw, Trash2, Upload } from "lucide-react";
+import { IS_DEMO_MODE, deleteDocument, fetchDocuments, ingestDocument } from "../api";
+import { hasSandboxChanges, resetSandbox, subscribeSandbox } from "../demoEngine";
 import type { DocumentRecord } from "../types";
 
 export default function DocumentsView() {
@@ -10,6 +11,9 @@ export default function DocumentsView() {
   const [file, setFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [lastIngestMsg, setLastIngestMsg] = useState<string | null>(null);
+  const [sandboxDirty, setSandboxDirty] = useState(() =>
+    IS_DEMO_MODE ? hasSandboxChanges() : false
+  );
 
   const load = async () => {
     setLoading(true);
@@ -25,6 +29,10 @@ export default function DocumentsView() {
 
   useEffect(() => {
     void load();
+    if (!IS_DEMO_MODE) return;
+    return subscribeSandbox(() => {
+      setSandboxDirty(hasSandboxChanges());
+    });
   }, []);
 
   const handleUpload = async (e: React.FormEvent) => {
@@ -88,6 +96,21 @@ export default function DocumentsView() {
             <Upload className="h-3.5 w-3.5" />
             {uploading ? "Ingesting..." : "Ingest"}
           </button>
+          {IS_DEMO_MODE && sandboxDirty && (
+            <button
+              type="button"
+              onClick={() => {
+                resetSandbox();
+                setLastIngestMsg(null);
+                setError(null);
+                void load();
+              }}
+              className="inline-flex items-center justify-center gap-1.5 rounded border border-[var(--border)] bg-[var(--surface-subtle)] px-3 py-2 text-xs font-medium text-[var(--ink-body)] transition hover:border-[var(--accent)] hover:text-[var(--ink)]"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              Reset
+            </button>
+          )}
         </div>
         <p
           title="Public or synthetic data only"

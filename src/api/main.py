@@ -23,11 +23,6 @@ from src.retrieval.reranker import CrossEncoderReranker
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_CORS_ORIGINS = [
-    "http://localhost:5173",
-    "http://127.0.0.1:5173",
-]
-
 
 def _init_services(app: FastAPI, settings: Settings) -> None:
     sqlite_store = SQLiteStore(settings.sqlite_path)
@@ -126,7 +121,7 @@ def create_app(
     )
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=DEFAULT_CORS_ORIGINS,
+        allow_origins=active_settings.cors_origins_list,
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],

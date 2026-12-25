@@ -61,6 +61,12 @@ class Settings(BaseSettings):
     llm_min_interval_sec: float = Field(default=6.0, ge=0.0)
     embed_batch_size: int = Field(default=20, ge=1)
 
+    # API CORS
+    cors_origins: str = Field(
+        default="http://localhost:5173,http://127.0.0.1:5173",
+        description="Comma-separated list of allowed CORS origins.",
+    )
+
     # Optional GitHub token for scripts/fetch_corpus.py
     github_token: str | None = None
 
@@ -89,6 +95,12 @@ class Settings(BaseSettings):
     def _normalize_provider(cls, value: str) -> str:
         return value.strip().lower() if isinstance(value, str) else value
 
+
+    @property
+    def cors_origins_list(self) -> list[str]:
+        """Parse comma-separated CORS_ORIGINS into a cleaned list."""
+        origins = [o.strip().rstrip("/") for o in self.cors_origins.split(",") if o.strip()]
+        return origins or ["http://localhost:5173", "http://127.0.0.1:5173"]
 
     @property
     def effective_reranker_logit_shift(self) -> float:

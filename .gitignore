@@ -25,6 +25,8 @@ venv/
 frontend/node_modules/
 frontend/dist/
 frontend/*.tsbuildinfo
+.wrangler/
+frontend/.wrangler/
 
 # OS / editor
 .DS_Store
