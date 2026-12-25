@@ -2,14 +2,42 @@ import { useEffect, useState } from "react";
 import { fetchLatestEval } from "../api";
 import type { EvalReport } from "../types";
 
-function fmt(val: number | null | undefined, digits = 4): string {
-  return val === null || val === undefined ? "—" : val.toFixed(digits);
+const MODE_LABELS: Record<string, string> = {
+  dense_only: "Dense",
+  sparse_only: "Sparse",
+  hybrid: "Hybrid",
+  hybrid_reranked: "Hybrid + Reranked",
+};
+
+const MODE_PILLS: Record<string, string> = {
+  dense_only: "Dense",
+  sparse_only: "Sparse",
+  hybrid: "Hybrid",
+  hybrid_reranked: "Reranked",
+};
+
+const CATEGORY_LABELS: Record<string, string> = {
+  exact_identifier_lookup: "Exact Lookup",
+  plan_pivot_disambiguation: "Plan Pivot",
+  semantic_paraphrase: "Semantic",
+  multi_hop: "Multi-Hop",
+  recent_2026_grounding: "2026 Grounding",
+  out_of_scope_abstention: "Out of Scope",
+  ambiguous_or_partial: "Ambiguous",
+};
+
+function fmtPct(val: number | null | undefined): string {
+  return val === null || val === undefined ? "—" : `${(val * 100).toFixed(1)}%`;
 }
 
-function fmtDelta(val: number | null | undefined): string {
-  if (val === null || val === undefined) return "—";
-  const prefix = val > 0 ? "+" : "";
-  return `${prefix}${val.toFixed(4)}`;
+function fmtNum(val: number | null | undefined): string {
+  return val === null || val === undefined ? "—" : val.toFixed(2);
+}
+
+function fmtLatency(retrieveMs: number, rerankMs: number): string {
+  const total = retrieveMs + rerankMs;
+  if (total < 10) return `${total.toFixed(1)} ms`;
+  return `${Math.round(total)} ms`;
 }
 
 export default function EvalView() {
@@ -37,63 +65,39 @@ export default function EvalView() {
   if (!report) {
     return (
       <div className="panel p-6 text-sm text-[var(--ink-muted)]">
-        Loading latest evaluation report...
+        Loading evaluation report...
       </div>
     );
   }
 
   const activeRun = report.runs[selectedRunIdx] ?? report.runs[0];
   const sweep = report.logit_sweep;
+  const rerankerName = String(report.config.reranker_model).replace(/^cross-encoder\//, "");
 
   return (
     <div className="space-y-5">
-      {/* Meta header */}
-      <div className="panel flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 text-xs text-[var(--ink)]">
-        <div>
-          <span className="mono-label mr-2">Generated</span>
-          <span className="font-mono">{report.generated_at_utc}</span>
-        </div>
-        <div>
-          <span className="mono-label mr-2">Golden QA</span>
-          <span className="font-mono font-semibold">{report.golden_qa_count}</span>
-        </div>
-        <div>
-          <span className="mono-label mr-2">Reranker</span>
-          <span className="font-mono">
-            {String(report.config.reranker_model)} (shift=
-            {String(report.config.reranker_logit_shift)})
-          </span>
-        </div>
-        <div>
-          <span className="mono-label mr-2">Threshold</span>
-          <span className="font-mono">{String(report.config.abstention_threshold)}</span>
-        </div>
-        <div>
-          <span className="mono-label mr-2">Judge</span>
-          <span className="font-mono">{report.skip_judge ? "skipped (0 LLM)" : "enabled"}</span>
-        </div>
+      {/* Compact summary line */}
+      <div className="panel px-4 py-3 font-mono text-xs text-[var(--ink-body)]">
+        {report.golden_qa_count} Q&amp;As · {rerankerName} · gate{" "}
+        {String(report.config.abstention_threshold)}
       </div>
 
-      {/* Overall Ablation */}
+      {/* Overall Table */}
       <div className="panel overflow-x-auto">
         <div className="border-b border-[var(--border)] bg-[var(--surface-subtle)] px-4 py-2.5">
-          <span className="mono-label">Overall Retrieval &amp; Abstention Ablation</span>
+          <span className="mono-label">Retrieval &amp; Abstention</span>
         </div>
-        <table className="w-full min-w-[880px] text-left text-xs text-[var(--ink-body)]">
+        <table className="w-full min-w-[760px] text-left text-xs text-[var(--ink-body)]">
           <thead className="border-b border-[var(--border)] bg-[var(--surface-subtle)]">
             <tr>
-              <th className="mono-label px-4 py-2">Strategy</th>
-              <th className="mono-label px-3 py-2">Mode</th>
-              <th className="mono-label px-2.5 py-2 text-right">R@5</th>
-              <th className="mono-label px-2.5 py-2 text-right">R@10</th>
-              <th className="mono-label px-2.5 py-2 text-right">MRR</th>
-              <th className="mono-label px-2.5 py-2 text-right">NDCG@5</th>
-              <th className="mono-label px-2.5 py-2 text-right">Term@5</th>
-              <th className="mono-label px-2.5 py-2 text-right">OOS Abs</th>
-              <th className="mono-label px-2.5 py-2 text-right">Abs P</th>
-              <th className="mono-label px-2.5 py-2 text-right">False Abs</th>
-              <th className="mono-label px-2.5 py-2 text-right">Ret ms</th>
-              <th className="mono-label px-3 py-2 text-right">Rerank ms</th>
+              <th className="mono-label px-4 py-2">Mode</th>
+              <th className="mono-label px-3 py-2 text-right">Recall@5</th>
+              <th className="mono-label px-3 py-2 text-right">MRR</th>
+              <th className="mono-label px-3 py-2 text-right">NDCG@5</th>
+              <th className="mono-label px-3 py-2 text-right">Term@5</th>
+              <th className="mono-label px-3 py-2 text-right">OOS Abs</th>
+              <th className="mono-label px-3 py-2 text-right">False Abs</th>
+              <th className="mono-label px-4 py-2 text-right">Latency</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[var(--border-subtle)] font-mono">
@@ -105,31 +109,25 @@ export default function EvalView() {
                 <tr
                   key={`${run.strategy}-${run.mode}`}
                   onClick={() => setSelectedRunIdx(i)}
-                  className={`cursor-pointer transition hover:bg-[var(--surface-subtle)] ${
-                    i === selectedRunIdx ? "bg-[var(--accent-soft)]" : ""
-                  }`}
-                >
-                  <td className="px-4 py-2.5">{run.strategy}</td>
-                  <td className="px-3 py-2.5 font-semibold text-[var(--ink)]">{run.mode}</td>
-                  <td className="px-2.5 py-2.5 text-right">{fmt(s.recall_at_5)}</td>
-                  <td className="px-2.5 py-2.5 text-right">{fmt(s.recall_at_10)}</td>
-                  <td className="px-2.5 py-2.5 text-right">{fmt(s.mrr)}</td>
-                  <td className="px-2.5 py-2.5 text-right">{fmt(s.ndcg_at_5)}</td>
-                  <td className="px-2.5 py-2.5 text-right">{fmt(s.term_hit_rate)}</td>
-                  <td
-                    className={`px-2.5 py-2.5 text-right font-semibold ${
-                      isBestAbs ? "text-[var(--verified)]" : "text-[var(--ink-muted)]"
+                  className={`cursor-pointer transition hover:bg-[var(--surface-subtle)] ${i === selectedRunIdx ? "bg-[var(--accent-soft)]" : ""
                     }`}
+                >
+                  <td className="px-4 py-2.5 font-sans font-semibold text-[var(--ink)]">
+                    {MODE_LABELS[run.mode] ?? run.mode}
+                  </td>
+                  <td className="px-3 py-2.5 text-right">{fmtPct(s.recall_at_5)}</td>
+                  <td className="px-3 py-2.5 text-right">{fmtNum(s.mrr)}</td>
+                  <td className="px-3 py-2.5 text-right">{fmtNum(s.ndcg_at_5)}</td>
+                  <td className="px-3 py-2.5 text-right">{fmtPct(s.term_hit_rate)}</td>
+                  <td
+                    className={`px-3 py-2.5 text-right font-semibold ${isBestAbs ? "text-[var(--verified)]" : "text-[var(--ink-muted)]"
+                      }`}
                   >
                     {ab.oos_tp}/{ab.oos_total}
                   </td>
-                  <td className="px-2.5 py-2.5 text-right">{fmt(ab.precision)}</td>
-                  <td className="px-2.5 py-2.5 text-right">{fmt(ab.false_abstention_rate)}</td>
-                  <td className="px-2.5 py-2.5 text-right">
-                    {s.latency_ms.retrieve_mean.toFixed(1)}
-                  </td>
-                  <td className="px-3 py-2.5 text-right">
-                    {s.latency_ms.rerank_mean.toFixed(1)}
+                  <td className="px-3 py-2.5 text-right">{fmtPct(ab.false_abstention_rate)}</td>
+                  <td className="px-4 py-2.5 text-right">
+                    {fmtLatency(s.latency_ms.retrieve_mean, s.latency_ms.rerank_mean)}
                   </td>
                 </tr>
               );
@@ -138,107 +136,49 @@ export default function EvalView() {
         </table>
       </div>
 
-      {/* Deltas & Logit Separation */}
-      <div className="grid gap-5 lg:grid-cols-2">
-        <div className="panel overflow-hidden">
-          <div className="border-b border-[var(--border)] bg-[var(--surface-subtle)] px-4 py-2.5">
-            <span className="mono-label">hybrid_reranked vs dense_only Deltas</span>
-          </div>
-          <table className="w-full text-left text-xs text-[var(--ink-body)]">
-            <thead className="border-b border-[var(--border)] bg-[var(--surface-subtle)]">
-              <tr>
-                <th className="mono-label px-4 py-2">Scope</th>
-                <th className="mono-label px-3 py-2 text-right">Δ Recall@5</th>
-                <th className="mono-label px-3 py-2 text-right">Δ MRR</th>
-                <th className="mono-label px-4 py-2 text-right">Δ NDCG@5</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[var(--border-subtle)] font-mono">
-              {Object.entries(report.deltas).flatMap(([strat, scopes]) =>
-                Object.entries(scopes).map(([scope, vals]) => (
-                  <tr key={`${strat}-${scope}`}>
-                    <td className="px-4 py-2 text-[var(--ink)]">{scope}</td>
-                    <td className="px-3 py-2 text-right">{fmtDelta(vals.recall_at_5)}</td>
-                    <td className="px-3 py-2 text-right">{fmtDelta(vals.mrr)}</td>
-                    <td className="px-4 py-2 text-right">{fmtDelta(vals.ndcg_at_5)}</td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+      {/* Slim horizontal logit separation strip */}
+      {sweep && (
+        <div className="panel flex flex-wrap items-center gap-3 px-4 py-2.5 text-xs">
+          <span
+            className={`rounded px-2 py-0.5 font-mono text-[0.625rem] font-semibold uppercase ${sweep.overlap_detected ? "chip-contradicted" : "chip-verified"
+              }`}
+          >
+            {sweep.overlap_detected ? "Overlap" : "Zero Overlap"}
+          </span>
+          <span className="font-mono text-[var(--ink-body)]">
+            OOS max {fmtNum(sweep.max_out_of_scope_logit)} · In-scope min{" "}
+            {fmtNum(sweep.min_answerable_logit)}
+          </span>
         </div>
-
-        {sweep && (
-          <div className="panel p-4">
-            <div className="mb-3 flex items-center justify-between">
-              <span className="mono-label">Ettin Logit Separation (30 Queries)</span>
-              <span
-                className={`rounded px-2 py-0.5 font-mono text-[10px] font-semibold uppercase ${
-                  sweep.overlap_detected ? "chip-contradicted" : "chip-verified"
-                }`}
-              >
-                {sweep.overlap_detected ? "Overlap" : "Zero Overlap"}
-              </span>
-            </div>
-            <div className="grid grid-cols-3 gap-3 text-xs">
-              <div className="rounded border border-[var(--border)] bg-[var(--surface-subtle)] p-2.5">
-                <div className="mono-label">Max OOS Logit</div>
-                <div className="mt-1 font-mono text-base font-semibold text-[var(--contradicted)]">
-                  {fmt(sweep.max_out_of_scope_logit)}
-                </div>
-              </div>
-              <div className="rounded border border-[var(--border)] bg-[var(--surface-subtle)] p-2.5">
-                <div className="mono-label">Midpoint Gate</div>
-                <div className="mt-1 font-mono text-base font-semibold text-[var(--accent)]">
-                  {fmt(sweep.suggested_midpoint_logit)}
-                </div>
-              </div>
-              <div className="rounded border border-[var(--border)] bg-[var(--surface-subtle)] p-2.5">
-                <div className="mono-label">Min Answerable</div>
-                <div className="mt-1 font-mono text-base font-semibold text-[var(--verified)]">
-                  {fmt(sweep.min_answerable_logit)}
-                </div>
-              </div>
-            </div>
-            <p className="mt-3 text-xs text-[var(--ink-muted)]">
-              `shift={sweep.logit_shift_used}` maps midpoint `{fmt(sweep.suggested_midpoint_logit)}`{" "}
-              to <span className="font-mono">prob≈{sweep.abstention_threshold_prob}</span>.
-            </p>
-          </div>
-        )}
-      </div>
+      )}
 
       {/* Per-category breakdown */}
       {activeRun && (
         <div className="panel overflow-x-auto">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--surface-subtle)] px-4 py-2.5">
-            <span className="mono-label">
-              Per-Category Breakdown — {activeRun.strategy} / {activeRun.mode}
-            </span>
+            <span className="mono-label">Per-Category Breakdown</span>
             <div className="flex flex-wrap gap-1">
               {report.runs.map((r, i) => (
                 <button
                   key={`${r.strategy}-${r.mode}`}
                   type="button"
                   onClick={() => setSelectedRunIdx(i)}
-                  className={`rounded px-2 py-0.5 font-mono text-[11px] ${
-                    i === selectedRunIdx
-                      ? "bg-[var(--badge-dark-bg)] text-[var(--badge-dark-ink)]"
-                      : "bg-[var(--surface)] text-[var(--ink-muted)] hover:text-[var(--ink)]"
-                  }`}
+                  className={`rounded px-2.5 py-0.5 text-[0.6875rem] font-medium transition ${i === selectedRunIdx
+                    ? "bg-[var(--badge-dark-bg)] text-[var(--badge-dark-ink)]"
+                    : "bg-[var(--surface)] text-[var(--ink-muted)] hover:text-[var(--ink)]"
+                    }`}
                 >
-                  {r.mode}
+                  {MODE_PILLS[r.mode] ?? r.mode}
                 </button>
               ))}
             </div>
           </div>
-          <table className="w-full min-w-[720px] text-left text-xs text-[var(--ink-body)]">
+          <table className="w-full min-w-[660px] text-left text-xs text-[var(--ink-body)]">
             <thead className="border-b border-[var(--border)] bg-[var(--surface-subtle)]">
               <tr>
                 <th className="mono-label px-4 py-2">Category</th>
                 <th className="mono-label px-3 py-2 text-right">N</th>
                 <th className="mono-label px-3 py-2 text-right">Recall@5</th>
-                <th className="mono-label px-3 py-2 text-right">Recall@10</th>
                 <th className="mono-label px-3 py-2 text-right">MRR</th>
                 <th className="mono-label px-3 py-2 text-right">NDCG@5</th>
                 <th className="mono-label px-3 py-2 text-right">Term@5</th>
@@ -248,13 +188,14 @@ export default function EvalView() {
             <tbody className="divide-y divide-[var(--border-subtle)] font-mono">
               {Object.entries(activeRun.summary.categories).map(([cat, cm]) => (
                 <tr key={cat}>
-                  <td className="px-4 py-2 font-medium text-[var(--ink)]">{cat}</td>
+                  <td className="px-4 py-2 font-sans font-medium text-[var(--ink)]">
+                    {CATEGORY_LABELS[cat] ?? cat}
+                  </td>
                   <td className="px-3 py-2 text-right">{cm.count}</td>
-                  <td className="px-3 py-2 text-right">{fmt(cm.recall_at_5)}</td>
-                  <td className="px-3 py-2 text-right">{fmt(cm.recall_at_10)}</td>
-                  <td className="px-3 py-2 text-right">{fmt(cm.mrr)}</td>
-                  <td className="px-3 py-2 text-right">{fmt(cm.ndcg_at_5)}</td>
-                  <td className="px-3 py-2 text-right">{fmt(cm.term_hit_rate)}</td>
+                  <td className="px-3 py-2 text-right">{fmtPct(cm.recall_at_5)}</td>
+                  <td className="px-3 py-2 text-right">{fmtNum(cm.mrr)}</td>
+                  <td className="px-3 py-2 text-right">{fmtNum(cm.ndcg_at_5)}</td>
+                  <td className="px-3 py-2 text-right">{fmtPct(cm.term_hit_rate)}</td>
                   <td className="px-4 py-2 text-right">{cm.abstained_count}</td>
                 </tr>
               ))}

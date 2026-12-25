@@ -1,10 +1,8 @@
 import { useEffect, useState } from "react";
 import { BarChart3, FileText, Moon, Search, Sun } from "lucide-react";
-import { fetchHealth } from "./api";
 import AskView from "./components/AskView";
 import DocumentsView from "./components/DocumentsView";
 import EvalView from "./components/EvalView";
-import type { HealthResponse } from "./types";
 
 type Tab = "ask" | "docs" | "eval";
 type Theme = "light" | "dark";
@@ -22,7 +20,6 @@ function getInitialTheme(): Theme {
 export default function App() {
   const [tab, setTab] = useState<Tab>("ask");
   const [theme, setTheme] = useState<Theme>(getInitialTheme);
-  const [health, setHealth] = useState<HealthResponse | null>(null);
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
@@ -33,14 +30,6 @@ export default function App() {
     }
   }, [theme]);
 
-  useEffect(() => {
-    fetchHealth()
-      .then(setHealth)
-      .catch(() => setHealth(null));
-  }, []);
-
-  const shortSha = health?.corpus_attribution.commit_sha_short ?? "956e09257edd";
-
   return (
     <div className="flex min-h-screen flex-col">
       {/* Top header */}
@@ -50,27 +39,25 @@ export default function App() {
             Azure Functions Hybrid-Search RAG
           </h1>
 
-          <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => setTheme((t) => (t === "light" ? "dark" : "light"))}
-              aria-label={`Switch to ${theme === "light" ? "dark" : "light"} theme`}
-              title={`Switch to ${theme === "light" ? "dark" : "light"} theme`}
-              className="inline-flex items-center gap-1.5 rounded border border-[var(--border)] bg-[var(--surface-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--ink-body)] transition hover:border-[var(--accent)] hover:text-[var(--accent)]"
-            >
-              {theme === "light" ? (
-                <>
-                  <Moon className="h-3.5 w-3.5" />
-                  Dark
-                </>
-              ) : (
-                <>
-                  <Sun className="h-3.5 w-3.5" />
-                  Light
-                </>
-              )}
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => setTheme((t) => (t === "light" ? "dark" : "light"))}
+            aria-label={`Switch to ${theme === "light" ? "dark" : "light"} theme`}
+            title={`Switch to ${theme === "light" ? "dark" : "light"} theme`}
+            className="inline-flex items-center gap-1.5 rounded border border-[var(--border)] bg-[var(--surface-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--ink-body)] transition hover:border-[var(--accent)] hover:text-[var(--accent)]"
+          >
+            {theme === "light" ? (
+              <>
+                <Moon className="h-3.5 w-3.5" />
+                Dark
+              </>
+            ) : (
+              <>
+                <Sun className="h-3.5 w-3.5" />
+                Light
+              </>
+            )}
+          </button>
         </div>
 
         {/* Navigation tabs */}
@@ -114,13 +101,6 @@ export default function App() {
           <EvalView />
         </div>
       </main>
-
-      {/* Persistent CC-BY-4.0 / MIT attribution footer */}
-      <footer className="border-t border-[var(--border)] bg-[var(--surface)] px-5 py-3 text-center font-mono text-[11px] text-[var(--ink-muted)]">
-        Indexed corpus: Microsoft Azure Functions docs (CC-BY-4.0) / code samples (MIT), pinned
-        commit <span className="font-semibold text-[var(--ink)]">{shortSha}</span>. Not affiliated
-        with Microsoft.
-      </footer>
     </div>
   );
 }

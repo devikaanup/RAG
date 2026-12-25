@@ -1,14 +1,13 @@
 import { useEffect, useState } from "react";
 import { ExternalLink, Trash2, Upload } from "lucide-react";
 import { deleteDocument, fetchDocuments, ingestDocument } from "../api";
-import type { ChunkingStrategy, DocumentRecord } from "../types";
+import type { DocumentRecord } from "../types";
 
 export default function DocumentsView() {
   const [docs, setDocs] = useState<DocumentRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [file, setFile] = useState<File | null>(null);
-  const [strategy, setStrategy] = useState<ChunkingStrategy>("recursive_header");
   const [uploading, setUploading] = useState(false);
   const [lastIngestMsg, setLastIngestMsg] = useState<string | null>(null);
 
@@ -35,10 +34,10 @@ export default function DocumentsView() {
     setError(null);
     setLastIngestMsg(null);
     try {
-      const res = await ingestDocument(file, strategy);
+      const res = await ingestDocument(file, "recursive_header");
       const d = res.document;
       setLastIngestMsg(
-        `Ingested ${d.source_file}: ${d.chunk_count} chunks, ${d.duplicates_skipped} duplicates skipped, ${d.includes_stripped} includes stripped.`
+        `Ingested ${d.source_file} (${d.chunk_count} chunks, ${d.duplicates_skipped} duplicates skipped).`
       );
       setFile(null);
       await load();
@@ -50,7 +49,7 @@ export default function DocumentsView() {
   };
 
   const handleDelete = async (doc: DocumentRecord) => {
-    if (!window.confirm(`Delete ${doc.source_file} (${doc.doc_id}) from Qdrant and SQLite?`)) {
+    if (!window.confirm(`Delete ${doc.source_file}?`)) {
       return;
     }
     setError(null);
@@ -66,21 +65,14 @@ export default function DocumentsView() {
     (acc, d) => ({
       chunks: acc.chunks + d.chunk_count,
       dups: acc.dups + d.duplicates_skipped,
-      incl: acc.incl + d.includes_stripped,
     }),
-    { chunks: 0, dups: 0, incl: 0 }
+    { chunks: 0, dups: 0 }
   );
 
   return (
     <div className="space-y-5">
       {/* Upload panel */}
       <form onSubmit={handleUpload} className="panel p-4">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <span className="mono-label">Ad-Hoc Upload (POST /v1/ingest)</span>
-          <span className="font-mono text-[11px] text-[var(--ink-muted)]">
-            .md / .txt / .html / .pdf · max 10 MB · public or synthetic data only
-          </span>
-        </div>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <input
             type="file"
@@ -88,15 +80,6 @@ export default function DocumentsView() {
             onChange={(e) => setFile(e.target.files?.[0] ?? null)}
             className="flex-1 rounded border border-[var(--input-border)] bg-[var(--surface)] px-3 py-2 text-xs text-[var(--ink-body)] file:mr-3 file:rounded file:border-0 file:bg-[var(--surface-muted)] file:px-2.5 file:py-1 file:text-xs file:font-medium file:text-[var(--ink)]"
           />
-          <select
-            value={strategy}
-            onChange={(e) => setStrategy(e.target.value as ChunkingStrategy)}
-            className="rounded border border-[var(--input-border)] bg-[var(--surface)] px-3 py-2 font-mono text-xs text-[var(--ink)]"
-          >
-            <option value="recursive_header">recursive_header</option>
-            <option value="fixed">fixed</option>
-            <option value="semantic">semantic</option>
-          </select>
           <button
             type="submit"
             disabled={!file || uploading}
@@ -106,6 +89,12 @@ export default function DocumentsView() {
             {uploading ? "Ingesting..." : "Ingest"}
           </button>
         </div>
+        <p
+          title="Public or synthetic data only"
+          className="mt-2 font-mono text-[0.6875rem] text-[var(--ink-muted)]"
+        >
+          .md · .txt · .html · .pdf · 10 MB
+        </p>
         {lastIngestMsg && (
           <div className="chip-verified mt-3 rounded px-3 py-2 font-mono text-xs">
             {lastIngestMsg}
@@ -113,62 +102,52 @@ export default function DocumentsView() {
         )}
       </form>
 
-      {error && (
-        <div className="chip-contradicted rounded px-4 py-3 text-sm">{error}</div>
-      )}
+      {error && <div className="chip-contradicted rounded px-4 py-3 text-sm">{error}</div>}
 
-      {/* Summary strip */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      {/* KPI strip — 3 cards */}
+      <div className="grid grid-cols-3 gap-3">
         <div className="panel px-4 py-3">
           <div className="mono-label">Documents</div>
           <div className="mt-1 font-mono text-xl font-semibold text-[var(--ink)]">
-            {docs.length}
+            {docs.length.toLocaleString()}
           </div>
         </div>
         <div className="panel px-4 py-3">
-          <div className="mono-label">Indexed Chunks</div>
+          <div className="mono-label">Chunks</div>
           <div className="mt-1 font-mono text-xl font-semibold text-[var(--ink)]">
-            {totals.chunks}
+            {totals.chunks.toLocaleString()}
           </div>
         </div>
         <div className="panel px-4 py-3">
-          <div className="mono-label">Duplicates Skipped</div>
+          <div className="mono-label">Duplicates</div>
           <div className="mt-1 font-mono text-xl font-semibold text-[var(--ink)]">
-            {totals.dups}
-          </div>
-        </div>
-        <div className="panel px-4 py-3">
-          <div className="mono-label">Includes Stripped</div>
-          <div className="mt-1 font-mono text-xl font-semibold text-[var(--ink)]">
-            {totals.incl}
+            {totals.dups.toLocaleString()}
           </div>
         </div>
       </div>
 
       {/* Table */}
       <div className="panel overflow-x-auto">
-        <table className="w-full min-w-[780px] text-left text-xs">
+        <table className="w-full min-w-[640px] text-left text-xs">
           <thead className="border-b border-[var(--border)] bg-[var(--surface-subtle)]">
             <tr>
               <th className="mono-label px-4 py-2.5">Source File</th>
-              <th className="mono-label px-3 py-2.5">Strategy</th>
               <th className="mono-label px-3 py-2.5 text-right">Chunks</th>
               <th className="mono-label px-3 py-2.5 text-right">Dups</th>
-              <th className="mono-label px-3 py-2.5 text-right">Incl</th>
-              <th className="mono-label px-3 py-2.5">ms.date</th>
-              <th className="mono-label px-3 py-2.5 text-right">Action</th>
+              <th className="mono-label px-3 py-2.5">Updated</th>
+              <th className="w-12 px-3 py-2.5" />
             </tr>
           </thead>
           <tbody className="divide-y divide-[var(--border-subtle)]">
             {loading ? (
               <tr>
-                <td colSpan={7} className="px-4 py-6 text-center text-[var(--ink-muted)]">
-                  Loading indexed documents...
+                <td colSpan={5} className="px-4 py-6 text-center text-[var(--ink-muted)]">
+                  Loading documents...
                 </td>
               </tr>
             ) : docs.length === 0 ? (
               <tr>
-                <td colSpan={7} className="px-4 py-6 text-center text-[var(--ink-muted)]">
+                <td colSpan={5} className="px-4 py-6 text-center text-[var(--ink-muted)]">
                   No documents indexed yet.
                 </td>
               </tr>
@@ -186,24 +165,18 @@ export default function DocumentsView() {
                           target="_blank"
                           rel="noreferrer"
                           className="text-[var(--accent)] hover:underline"
-                          title="Open Microsoft Learn source"
+                          title="Open source documentation"
                         >
                           <ExternalLink className="h-3 w-3" />
                         </a>
                       )}
                     </div>
                   </td>
-                  <td className="px-3 py-2.5 font-mono text-[var(--ink-muted)]">
-                    {d.chunking_strategy}
-                  </td>
                   <td className="px-3 py-2.5 text-right font-mono font-medium text-[var(--ink)]">
-                    {d.chunk_count}
+                    {d.chunk_count.toLocaleString()}
                   </td>
                   <td className="px-3 py-2.5 text-right font-mono text-[var(--ink-muted)]">
-                    {d.duplicates_skipped}
-                  </td>
-                  <td className="px-3 py-2.5 text-right font-mono text-[var(--ink-muted)]">
-                    {d.includes_stripped}
+                    {d.duplicates_skipped.toLocaleString()}
                   </td>
                   <td className="px-3 py-2.5 font-mono text-[var(--ink-muted)]">
                     {d.ms_date ?? "—"}
@@ -212,10 +185,11 @@ export default function DocumentsView() {
                     <button
                       type="button"
                       onClick={() => handleDelete(d)}
-                      className="chip-contradicted inline-flex items-center gap-1 rounded px-2 py-1 font-mono text-[11px] hover:opacity-80"
+                      aria-label="Delete"
+                      title={`Delete ${d.source_file}`}
+                      className="inline-flex items-center justify-center rounded p-1.5 text-[var(--ink-muted)] transition hover:bg-[var(--contradicted-bg)] hover:text-[var(--contradicted)]"
                     >
-                      <Trash2 className="h-3 w-3" />
-                      Delete
+                      <Trash2 className="h-3.5 w-3.5" />
                     </button>
                   </td>
                 </tr>
