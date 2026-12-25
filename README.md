@@ -32,20 +32,20 @@ Generated via `.venv/bin/python -m src.eval.run_eval --strategies recursive_head
 
 ```mermaid
 flowchart LR
-    U[User / Dashboard<br/>React + Vite + Tailwind] -->|/v1/*| API[FastAPI Service<br/>lifespan pre-load]
-    API --> ENG[Retrieval Engine<br/>dense + BM25 + RRF]
-    ENG --> QD[(Qdrant<br/>dense 768 + bm25)]
-    ENG --> RR[CrossEncoder Reranker<br/>ettin-reranker-32m-v1]
-    RR -->|sigmoid(z - 7.58) < 0.35| ABS[Structured Abstention<br/>0 LLM calls]
-    RR -->|>= 0.35| SYN[Gemini Synthesizer<br/>gemini-4-hydrogen]
-    SYN --> VER[Local NLI Verifier<br/>nli-deberta-v3-small]
-    VER --> CONF[Deterministic Confidence<br/>+ Inline Citation Chips]
+    U["User / Dashboard (React + Vite + Tailwind)"] -->|"/v1/*"| API["FastAPI Service (lifespan pre-load)"]
+    API --> ENG["Retrieval Engine (dense + BM25 + RRF)"]
+    ENG --> QD[("Qdrant (dense 768 + bm25)")]
+    ENG --> RR["CrossEncoder Reranker (ettin-reranker-32m-v1)"]
+    RR -->|"prob below 0.35 (z - 7.58)"| ABS["Structured Abstention (0 LLM calls)"]
+    RR -->|"prob 0.35 or higher"| SYN["Gemini Synthesizer (gemini-4-hydrogen)"]
+    SYN --> VER["Local NLI Verifier (nli-deberta-v3-small)"]
+    VER --> CONF["Deterministic Confidence + Citation Chips"]
     CONF --> U
 
-    FETCH[scripts/fetch_corpus.py] --> RAW[24 Pinned DocFX .md]
-    RAW --> ING[Normalize -> Chunk -> Dedup]
-    ING --> EMB[gemini-embedding-001<br/>768-d L2-normalized]
-    EMB --> SQ[(SQLite<br/>manifest + caches)]
+    FETCH["scripts/fetch_corpus.py"] --> RAW["24 Pinned DocFX .md"]
+    RAW --> ING["Normalize -> Chunk -> Dedup"]
+    ING --> EMB["gemini-embedding-001 (768-d L2-norm)"]
+    EMB --> SQ[("SQLite (manifest + caches)")]
     ING --> QD
 ```
 
