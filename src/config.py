@@ -42,7 +42,7 @@ class Settings(BaseSettings):
         default=None,
         description=(
             "Optional logit shift subtracted before sigmoid(z - shift). "
-            "Defaults to 8.2 for ettin-reranker-32m-v1 and 0.0 otherwise."
+            "Defaults to 7.58 for ettin-reranker-32m-v1 and 0.0 otherwise."
         ),
     )
     nli_model: str = "cross-encoder/nli-deberta-v3-small"
@@ -96,7 +96,7 @@ class Settings(BaseSettings):
         if self.reranker_logit_shift is not None:
             return self.reranker_logit_shift
         if "ettin-reranker" in self.reranker_model.lower():
-            return 8.2
+            return 7.58
         return 0.0
 
 

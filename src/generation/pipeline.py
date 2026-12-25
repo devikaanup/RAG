@@ -35,6 +35,7 @@ def _hits_to_citations(hits: Sequence[RetrievalHit]) -> list[Citation]:
             dense_rank=hit.dense_rank,
             sparse_rank=hit.sparse_rank,
             rrf_score=hit.rrf_score,
+            rerank_logit=hit.rerank_logit,
             rerank_prob=hit.rerank_prob,
             source_repo=hit.source_repo,
             commit_sha=hit.commit_sha,
