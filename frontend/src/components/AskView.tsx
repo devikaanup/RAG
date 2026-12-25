@@ -5,12 +5,14 @@ import {
   ChevronUp,
   ExternalLink,
   Search,
+  ShieldAlert,
   ShieldCheck,
   SplitSquareHorizontal,
 } from "lucide-react";
 import { IS_DEMO_MODE, askQuestion } from "../api";
 import { getDemoSampleQueries, type AskSnapshotEntry } from "../demoEngine";
 import GlideSelect, { type GlideSelectOption } from "./GlideSelect";
+import MarkdownAnswer from "./MarkdownAnswer";
 import TextSwap from "./TextSwap";
 import type {
   AskResponse,
@@ -81,35 +83,32 @@ function buildCitationStatusMap(
   return out;
 }
 
-function ConfidenceBar({
-  label,
-  value,
-  tone = "accent",
-}: {
+function getAnswerBadge(resp: AskResponse): {
   label: string;
-  value: number;
-  tone?: "accent" | "verified" | "contradicted";
-}) {
-  const pct = Math.max(0, Math.min(100, Math.round(value * 100)));
-  const fill =
-    tone === "verified"
-      ? "bg-[var(--verified)]"
-      : tone === "contradicted"
-        ? "bg-[var(--contradicted)]"
-        : "bg-[var(--accent)]";
-  return (
-    <div>
-      <div className="mb-1 flex items-center justify-between">
-        <span className="mono-label">{label}</span>
-        <span className="font-mono text-xs font-medium text-[var(--ink)]">
-          {value.toFixed(2)}
-        </span>
-      </div>
-      <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--border-subtle)]">
-        <div className={`h-full rounded-full transition-all ${fill}`} style={{ width: `${pct}%` }} />
-      </div>
-    </div>
-  );
+  className: string;
+  icon: "alert" | "contradicted" | "verified" | "none";
+} {
+  if (resp.abstained) {
+    return { label: "Abstained", className: "chip-unsupported", icon: "alert" };
+  }
+  if (resp.model_used === "Local BM25") {
+    return {
+      label: "Excerpts Only",
+      className:
+        "border border-[var(--border)] bg-[var(--surface-muted)] text-[var(--ink-body)]",
+      icon: "none",
+    };
+  }
+  const hasContradiction =
+    resp.confidence.contradiction_penalty > 0 ||
+    resp.claim_verifications.some((cv) => cv.status === "contradicted");
+  if (hasContradiction) {
+    return { label: "Contradicted", className: "chip-contradicted", icon: "contradicted" };
+  }
+  if (resp.confidence.composite < 0.5) {
+    return { label: "Low Confidence", className: "chip-unsupported", icon: "alert" };
+  }
+  return { label: "Grounded", className: "chip-verified", icon: "verified" };
 }
 
 function AnswerCard({
@@ -122,6 +121,7 @@ function AnswerCard({
   const [drawerOpen, setDrawerOpen] = useState(true);
   const [selectedCitation, setSelectedCitation] = useState<number | null>(null);
   const statusMap = buildCitationStatusMap(resp.claim_verifications);
+  const badge = getAnswerBadge(resp);
 
   const handleCitationClick = (cid: number) => {
     setDrawerOpen(true);
@@ -130,34 +130,19 @@ function AnswerCard({
     if (el) el.scrollIntoView({ behavior: "smooth", block: "nearest" });
   };
 
-  const renderInlineAnswer = (text: string) => {
-    const parts = text.split(/(\[\s*\d+(?:\s*[,;]\s*\d+)*\s*\])/g);
-    return parts.map((part, idx) => {
-      const m = part.match(/^\[\s*(\d+(?:\s*[,;]\s*\d+)*)\s*\]$/);
-      if (!m) return <span key={idx}>{part}</span>;
-      const ids = m[1]
-        .split(/[,;]/)
-        .map((s) => Number(s.trim()))
-        .filter((n) => !Number.isNaN(n));
-      return (
-        <span key={idx} className="inline-flex items-center gap-0.5 align-baseline">
-          {ids.map((id) => {
-            const st = statusMap[id] ?? "unsupported";
-            return (
-              <button
-                key={`${idx}-${id}`}
-                type="button"
-                onClick={() => handleCitationClick(id)}
-                title={`Jump to source [${id}] (${formatStatusLabel(st)})`}
-                className={`mx-0.5 inline-flex items-center rounded px-1.5 py-0.5 font-mono text-[0.6875rem] font-medium transition hover:opacity-80 ${statusChipClass(st)}`}
-              >
-                [{id}]
-              </button>
-            );
-          })}
-        </span>
-      );
-    });
+  const renderCitationChip = (id: number, key: string) => {
+    const st = statusMap[id] ?? "unsupported";
+    return (
+      <button
+        key={key}
+        type="button"
+        onClick={() => handleCitationClick(id)}
+        title={`Jump to source [${id}] (${formatStatusLabel(st)})`}
+        className={`mx-0.5 inline-flex items-center rounded px-1.5 py-0.5 font-mono text-[0.6875rem] font-medium transition hover:opacity-80 ${statusChipClass(st)}`}
+      >
+        [{id}]
+      </button>
+    );
   };
 
   return (
@@ -166,27 +151,15 @@ function AnswerCard({
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--surface-subtle)] px-4 py-2.5">
         <div className="flex items-center gap-2">
           <span className="text-xs font-semibold text-[var(--ink)]">{title}</span>
-          {resp.model_used && (
-            <span className="rounded bg-[var(--accent-soft)] px-1.5 py-0.5 font-mono text-[0.6875rem] text-[var(--accent)]">
-              {resp.model_used}
-            </span>
-          )}
         </div>
-        {resp.abstained ? (
-          <span className="chip-unsupported inline-flex items-center gap-1 rounded px-2 py-0.5 font-mono text-[0.6875rem] font-medium">
-            <AlertTriangle className="h-3 w-3" />
-            Abstained
-          </span>
-        ) : resp.model_used === "Local BM25" ? (
-          <span className="inline-flex items-center rounded border border-[var(--border)] bg-[var(--surface-muted)] px-2 py-0.5 font-mono text-[0.6875rem] font-medium text-[var(--ink-body)]">
-            Excerpts Only
-          </span>
-        ) : (
-          <span className="chip-verified inline-flex items-center gap-1 rounded px-2 py-0.5 font-mono text-[0.6875rem] font-medium">
-            <ShieldCheck className="h-3 w-3" />
-            Grounded
-          </span>
-        )}
+        <span
+          className={`inline-flex items-center gap-1 rounded px-2 py-0.5 font-mono text-[0.6875rem] font-medium ${badge.className}`}
+        >
+          {badge.icon === "alert" && <AlertTriangle className="h-3 w-3" />}
+          {badge.icon === "contradicted" && <ShieldAlert className="h-3 w-3" />}
+          {badge.icon === "verified" && <ShieldCheck className="h-3 w-3" />}
+          {badge.label}
+        </span>
       </div>
 
       {/* Answer / Abstention body */}
@@ -219,27 +192,7 @@ function AnswerCard({
             )}
           </div>
         ) : (
-          <div className="whitespace-pre-wrap text-[0.875rem] leading-7 text-[var(--ink)]">
-            {renderInlineAnswer(resp.answer)}
-          </div>
-        )}
-
-        {/* Confidence breakdown bars (hidden for honest local BM25 results) */}
-        {resp.model_used !== "Local BM25" && (
-          <div className="grid grid-cols-2 gap-3 rounded border border-[var(--border)] bg-[var(--surface-subtle)] p-3 sm:grid-cols-4">
-            <ConfidenceBar label="Retrieval" value={resp.confidence.retrieval} />
-            <ConfidenceBar
-              label="Citation Cov"
-              value={resp.confidence.citation_coverage}
-              tone="verified"
-            />
-            <ConfidenceBar
-              label="Penalty"
-              value={resp.confidence.contradiction_penalty}
-              tone="contradicted"
-            />
-            <ConfidenceBar label="Composite" value={resp.confidence.composite} />
-          </div>
+          <MarkdownAnswer text={resp.answer} renderCitation={renderCitationChip} />
         )}
 
         {/* Claim verification list */}
