@@ -24,6 +24,7 @@ venv/
 # Frontend
 frontend/node_modules/
 frontend/dist/
+frontend/*.tsbuildinfo
 
 # OS / editor
 .DS_Store

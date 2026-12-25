@@ -1,0 +1,162 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #f8f7f4;
+  --surface: #ffffff;
+  --surface-subtle: #faf9f6;
+  --surface-muted: #f1efea;
+  --ink: #111315;
+  --ink-body: #2c3138;
+  --ink-muted: #5c6168;
+  --border: #e0ddd4;
+  --border-subtle: #eceae4;
+  --input-border: #d4d0c6;
+  --accent: #0b5fff;
+  --accent-hover: #094ed4;
+  --accent-soft: #eaf1ff;
+  --pivot-bg: #eef4fc;
+  --pivot-border: #d4dfee;
+  --verified: #137333;
+  --verified-bg: #e6f4ea;
+  --verified-border: #b7dfc1;
+  --unsupported: #b06000;
+  --unsupported-ink: #6e3b00;
+  --unsupported-bg: #fef7e0;
+  --unsupported-border: #f4d998;
+  --contradicted: #c5221f;
+  --contradicted-bg: #fce8e6;
+  --contradicted-border: #f2b8b5;
+  --invalid: #8430ce;
+  --invalid-bg: #f3e8fd;
+  --invalid-border: #d7b4f3;
+  --badge-dark-bg: #111315;
+  --badge-dark-ink: #ffffff;
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --bg: #0f1115;
+  --surface: #161a21;
+  --surface-subtle: #1b2029;
+  --surface-muted: #222834;
+  --ink: #eef0f3;
+  --ink-body: #c9cfd8;
+  --ink-muted: #8f98a6;
+  --border: #2a313e;
+  --border-subtle: #232934;
+  --input-border: #363f4f;
+  --accent: #4c8dff;
+  --accent-hover: #3a7ef0;
+  --accent-soft: rgba(76, 141, 255, 0.16);
+  --pivot-bg: rgba(76, 141, 255, 0.12);
+  --pivot-border: rgba(76, 141, 255, 0.3);
+  --verified: #57c278;
+  --verified-bg: rgba(34, 150, 74, 0.16);
+  --verified-border: rgba(87, 194, 120, 0.35);
+  --unsupported: #f0b34c;
+  --unsupported-ink: #f3cd8a;
+  --unsupported-bg: rgba(217, 148, 22, 0.16);
+  --unsupported-border: rgba(240, 179, 76, 0.35);
+  --contradicted: #f27470;
+  --contradicted-bg: rgba(217, 56, 52, 0.16);
+  --contradicted-border: rgba(242, 116, 112, 0.35);
+  --invalid: #c88cf5;
+  --invalid-bg: rgba(155, 81, 224, 0.18);
+  --invalid-border: rgba(200, 140, 245, 0.35);
+  --badge-dark-bg: #eef0f3;
+  --badge-dark-ink: #0f1115;
+  color-scheme: dark;
+}
+
+@layer base {
+  body {
+    font-family: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background-color: var(--bg);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    transition: background-color 150ms ease, color 150ms ease;
+  }
+
+  code,
+  pre,
+  .font-mono {
+    font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+}
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.mono-label {
+  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.chip-verified {
+  background: var(--verified-bg);
+  color: var(--verified);
+  border: 1px solid var(--verified-border);
+}
+
+.chip-unsupported {
+  background: var(--unsupported-bg);
+  color: var(--unsupported);
+  border: 1px solid var(--unsupported-border);
+}
+
+.chip-contradicted {
+  background: var(--contradicted-bg);
+  color: var(--contradicted);
+  border: 1px solid var(--contradicted-border);
+}
+
+.chip-invalid {
+  background: var(--invalid-bg);
+  color: var(--invalid);
+  border: 1px solid var(--invalid-border);
+}
+
+@layer components {
+  .shimmer-text {
+    font-size: 14px;
+    font-weight: 400;
+    color: var(--ink-muted);
+    background: linear-gradient(
+      90deg,
+      var(--ink-muted) 0%,
+      var(--ink-muted) 38%,
+      var(--ink) 50%,
+      var(--ink-muted) 62%,
+      var(--ink-muted) 100%
+    );
+    background-size: 220% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: shimmer-sweep 3.2s linear infinite;
+  }
+}
+
+@keyframes shimmer-sweep {
+  0% {
+    background-position: 120% 0;
+  }
+  100% {
+    background-position: -120% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shimmer-text {
+    animation: none;
+    background: none;
+    -webkit-text-fill-color: var(--ink-muted);
+  }
+}
