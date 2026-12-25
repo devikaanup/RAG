@@ -14,7 +14,7 @@ function getInitialTheme(): Theme {
   } catch {
     // ignore storage errors
   }
-  return "light";
+  return "dark";
 }
 
 export default function App() {
@@ -64,9 +64,9 @@ export default function App() {
         <nav className="mx-auto flex max-w-[1360px] gap-1 px-5">
           {(
             [
-              { id: "ask", label: "Ask & Compare", icon: Search },
-              { id: "docs", label: "Documents & Ingest", icon: FileText },
-              { id: "eval", label: "Eval Report", icon: BarChart3 },
+              { id: "ask", label: "Ask", icon: Search },
+              { id: "docs", label: "Documents", icon: FileText },
+              { id: "eval", label: "Eval", icon: BarChart3 },
             ] as const
           ).map(({ id, label, icon: Icon }) => {
             const active = tab === id;

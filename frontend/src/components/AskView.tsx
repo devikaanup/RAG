@@ -435,7 +435,7 @@ export default function AskView() {
           <button
             type="submit"
             disabled={loading}
-            className="inline-flex items-center justify-center gap-2 rounded bg-[var(--accent)] px-5 py-2.5 text-sm font-medium text-white transition hover:bg-[var(--accent-hover)] disabled:opacity-60"
+            className="inline-flex items-center justify-center gap-2 rounded bg-[var(--accent)] px-5 py-2.5 text-sm font-medium text-[var(--accent-fg)] transition hover:bg-[var(--accent-hover)] disabled:opacity-60"
           >
             <Search className="h-4 w-4" />
             {loading ? "Running..." : "Ask"}

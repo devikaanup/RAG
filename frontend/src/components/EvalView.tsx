@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { fetchLatestEval } from "../api";
 import type { EvalReport } from "../types";
+import RubberSegment from "./RubberSegment";
 
 const MODE_LABELS: Record<string, string> = {
   dense_only: "Dense",
@@ -44,6 +45,62 @@ export default function EvalView() {
   const [report, setReport] = useState<EvalReport | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [selectedRunIdx, setSelectedRunIdx] = useState(0);
+  const [hoveredRunIdx, setHoveredRunIdx] = useState<number | null>(null);
+  const [hoverBand, setHoverBand] = useState<{ y: number; h: number; visible: boolean }>({
+    y: 0,
+    h: 0,
+    visible: false,
+  });
+  const [selectedBand, setSelectedBand] = useState<{ y: number; h: number; visible: boolean }>({
+    y: 0,
+    h: 0,
+    visible: false,
+  });
+
+  const tableWrapRef = useRef<HTMLDivElement>(null);
+  const rowRefs = useRef<Array<HTMLTableRowElement | null>>([]);
+
+  const measureRow = useCallback((idx: number | null) => {
+    if (idx === null) return null;
+    const wrap = tableWrapRef.current;
+    const row = rowRefs.current[idx];
+    if (!wrap || !row) return null;
+    const wrapRect = wrap.getBoundingClientRect();
+    const rowRect = row.getBoundingClientRect();
+    return { y: rowRect.top - wrapRect.top, h: rowRect.height };
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!report) return;
+    const sel = measureRow(selectedRunIdx);
+    if (sel) {
+      setSelectedBand({ y: sel.y, h: sel.h, visible: true });
+    }
+    if (hoveredRunIdx === null) {
+      setHoverBand((prev) => ({ ...prev, visible: false }));
+      return;
+    }
+    const hov = measureRow(hoveredRunIdx);
+    if (hov) {
+      setHoverBand({ y: hov.y, h: hov.h, visible: true });
+    }
+  }, [report, selectedRunIdx, hoveredRunIdx, measureRow]);
+
+  useEffect(() => {
+    if (!report) return;
+    const wrap = tableWrapRef.current;
+    if (!wrap || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => {
+      const sel = measureRow(selectedRunIdx);
+      if (sel) setSelectedBand({ y: sel.y, h: sel.h, visible: true });
+      if (hoveredRunIdx !== null) {
+        const hov = measureRow(hoveredRunIdx);
+        if (hov) setHoverBand({ y: hov.y, h: hov.h, visible: true });
+      }
+    });
+    ro.observe(wrap);
+    return () => ro.disconnect();
+  }, [report, selectedRunIdx, hoveredRunIdx, measureRow]);
 
   useEffect(() => {
     fetchLatestEval()
@@ -87,53 +144,89 @@ export default function EvalView() {
         <div className="border-b border-[var(--border)] bg-[var(--surface-subtle)] px-4 py-2.5">
           <span className="mono-label">Retrieval &amp; Abstention</span>
         </div>
-        <table className="w-full min-w-[760px] text-left text-xs text-[var(--ink-body)]">
-          <thead className="border-b border-[var(--border)] bg-[var(--surface-subtle)]">
-            <tr>
-              <th className="mono-label px-4 py-2">Mode</th>
-              <th className="mono-label px-3 py-2 text-right">Recall@5</th>
-              <th className="mono-label px-3 py-2 text-right">MRR</th>
-              <th className="mono-label px-3 py-2 text-right">NDCG@5</th>
-              <th className="mono-label px-3 py-2 text-right">Term@5</th>
-              <th className="mono-label px-3 py-2 text-right">OOS Abs</th>
-              <th className="mono-label px-3 py-2 text-right">False Abs</th>
-              <th className="mono-label px-4 py-2 text-right">Latency</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[var(--border-subtle)] font-mono">
-            {report.runs.map((run, i) => {
-              const s = run.summary;
-              const ab = s.abstention;
-              const isBestAbs = ab.oos_total > 0 && ab.oos_tp === ab.oos_total;
-              return (
-                <tr
-                  key={`${run.strategy}-${run.mode}`}
-                  onClick={() => setSelectedRunIdx(i)}
-                  className={`cursor-pointer transition hover:bg-[var(--surface-subtle)] ${i === selectedRunIdx ? "bg-[var(--accent-soft)]" : ""
-                    }`}
-                >
-                  <td className="px-4 py-2.5 font-sans font-semibold text-[var(--ink)]">
-                    {MODE_LABELS[run.mode] ?? run.mode}
-                  </td>
-                  <td className="px-3 py-2.5 text-right">{fmtPct(s.recall_at_5)}</td>
-                  <td className="px-3 py-2.5 text-right">{fmtNum(s.mrr)}</td>
-                  <td className="px-3 py-2.5 text-right">{fmtNum(s.ndcg_at_5)}</td>
-                  <td className="px-3 py-2.5 text-right">{fmtPct(s.term_hit_rate)}</td>
-                  <td
-                    className={`px-3 py-2.5 text-right font-semibold ${isBestAbs ? "text-[var(--verified)]" : "text-[var(--ink-muted)]"
-                      }`}
+        <div ref={tableWrapRef} className="relative min-w-[760px]">
+          {/* Gliding selected-row highlight */}
+          <div
+            aria-hidden="true"
+            style={{
+              backgroundColor: "var(--accent-soft)",
+              height: `${selectedBand.h}px`,
+              transform: `translateY(${selectedBand.y}px)`,
+              opacity: selectedBand.visible ? 1 : 0,
+              transitionProperty: "transform, height, opacity",
+              transitionDuration: "220ms",
+              transitionTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1)",
+            }}
+            className="pointer-events-none absolute inset-x-0 top-0 z-0 motion-reduce:transition-none"
+          />
+          {/* Gliding hover highlight pill (matches GlideSelect) */}
+          <div
+            aria-hidden="true"
+            style={{
+              backgroundColor: "var(--surface-muted)",
+              height: `${hoverBand.h}px`,
+              transform: `translateY(${hoverBand.y}px)`,
+              opacity: hoverBand.visible && hoveredRunIdx !== selectedRunIdx ? 1 : 0,
+              transitionProperty: "transform, height, opacity",
+              transitionDuration: "220ms",
+              transitionTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1)",
+            }}
+            className="pointer-events-none absolute inset-x-0 top-0 z-[1] motion-reduce:transition-none"
+          />
+          <table className="relative z-10 w-full text-left text-xs text-[var(--ink-body)]">
+            <thead className="border-b border-[var(--border)] bg-[var(--surface-subtle)]">
+              <tr>
+                <th className="mono-label px-4 py-2">Mode</th>
+                <th className="mono-label px-3 py-2 text-right">Recall@5</th>
+                <th className="mono-label px-3 py-2 text-right">MRR</th>
+                <th className="mono-label px-3 py-2 text-right">NDCG@5</th>
+                <th className="mono-label px-3 py-2 text-right">Term@5</th>
+                <th className="mono-label px-3 py-2 text-right">OOS Abs</th>
+                <th className="mono-label px-3 py-2 text-right">False Abs</th>
+                <th className="mono-label px-4 py-2 text-right">Latency</th>
+              </tr>
+            </thead>
+            <tbody
+              className="divide-y divide-[var(--border-subtle)] font-mono"
+              onMouseLeave={() => setHoveredRunIdx(null)}
+            >
+              {report.runs.map((run, i) => {
+                const s = run.summary;
+                const ab = s.abstention;
+                const isBestAbs = ab.oos_total > 0 && ab.oos_tp === ab.oos_total;
+                return (
+                  <tr
+                    key={`${run.strategy}-${run.mode}`}
+                    ref={(el) => {
+                      rowRefs.current[i] = el;
+                    }}
+                    onMouseEnter={() => setHoveredRunIdx(i)}
+                    onClick={() => setSelectedRunIdx(i)}
+                    className="cursor-pointer bg-transparent"
                   >
-                    {ab.oos_tp}/{ab.oos_total}
-                  </td>
-                  <td className="px-3 py-2.5 text-right">{fmtPct(ab.false_abstention_rate)}</td>
-                  <td className="px-4 py-2.5 text-right">
-                    {fmtLatency(s.latency_ms.retrieve_mean, s.latency_ms.rerank_mean)}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+                    <td className="px-4 py-2.5 font-sans font-semibold text-[var(--ink)]">
+                      {MODE_LABELS[run.mode] ?? run.mode}
+                    </td>
+                    <td className="px-3 py-2.5 text-right">{fmtPct(s.recall_at_5)}</td>
+                    <td className="px-3 py-2.5 text-right">{fmtNum(s.mrr)}</td>
+                    <td className="px-3 py-2.5 text-right">{fmtNum(s.ndcg_at_5)}</td>
+                    <td className="px-3 py-2.5 text-right">{fmtPct(s.term_hit_rate)}</td>
+                    <td
+                      className={`px-3 py-2.5 text-right font-semibold ${isBestAbs ? "text-[var(--verified)]" : "text-[var(--ink-muted)]"
+                        }`}
+                    >
+                      {ab.oos_tp}/{ab.oos_total}
+                    </td>
+                    <td className="px-3 py-2.5 text-right">{fmtPct(ab.false_abstention_rate)}</td>
+                    <td className="px-4 py-2.5 text-right">
+                      {fmtLatency(s.latency_ms.retrieve_mean, s.latency_ms.rerank_mean)}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       {/* Slim horizontal logit separation strip */}
@@ -157,21 +250,30 @@ export default function EvalView() {
         <div className="panel overflow-x-auto">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--surface-subtle)] px-4 py-2.5">
             <span className="mono-label">Per-Category Breakdown</span>
-            <div className="flex flex-wrap gap-1">
-              {report.runs.map((r, i) => (
-                <button
-                  key={`${r.strategy}-${r.mode}`}
-                  type="button"
-                  onClick={() => setSelectedRunIdx(i)}
-                  className={`rounded px-2.5 py-0.5 text-[0.6875rem] font-medium transition ${i === selectedRunIdx
-                    ? "bg-[var(--badge-dark-bg)] text-[var(--badge-dark-ink)]"
-                    : "bg-[var(--surface)] text-[var(--ink-muted)] hover:text-[var(--ink)]"
-                    }`}
-                >
-                  {MODE_PILLS[r.mode] ?? r.mode}
-                </button>
-              ))}
-            </div>
+            <RubberSegment
+              items={report.runs.map((r) => ({
+                value: `${r.strategy}-${r.mode}`,
+                label: MODE_PILLS[r.mode] ?? r.mode,
+              }))}
+              value={activeRun ? `${activeRun.strategy}-${activeRun.mode}` : undefined}
+              onChange={(_, idx) => setSelectedRunIdx(idx)}
+              ariaLabel="Per-category retrieval mode"
+              trackColor="var(--surface-muted)"
+              thumbColor="var(--badge-dark-bg)"
+              textColor="var(--ink-muted)"
+              activeTextColor="var(--badge-dark-ink)"
+              size="md"
+              radius={13}
+              inset={4}
+              equalSlots
+              stretch={100}
+              squash={3}
+              speed={1}
+              glide={75}
+              draggable
+              preset="periods"
+              disabled={false}
+            />
           </div>
           <table className="w-full min-w-[660px] text-left text-xs text-[var(--ink-body)]">
             <thead className="border-b border-[var(--border)] bg-[var(--surface-subtle)]">
